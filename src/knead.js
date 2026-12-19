@@ -95,9 +95,9 @@ export function preparation(root,atlas,wood,flour,room){
       const rub=s(p,48,51)-s(p,57,60);
       const release=s(p,65.5,67.5);
       const ball=[side*(.361+.628*release)+.019*rub*sin((p-48)*1.7),
-        .149+.086*side*sin((p-49)*1.59)*rub+.09*release,
+        .203+.081*side*sin((p-49)*1.59)*rub+.09*release,
         .219+.505*lift+.108*track+.303*release,.008+.31*release,
-        1.366-.042*rub-.61*release,.311-.134*rub-.051*release,.018,.117,.046];
+        1.366-.042*rub-.61*release,.231-.094*rub+.029*release,.018,.117,.046];
       pose=blend(pose,ball,s(p,44.6,47.5));
       pose[0]+=side*.05*(s(p,44,45.7)-s(p,46,47.6));
       pose[1]+=.04*(s(p,44.5,46)-s(p,47.3,50.8));

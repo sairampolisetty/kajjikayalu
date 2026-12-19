@@ -4,15 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffca41">
-  <meta name="description" content="Follow one kajjikaya from a handful of soft dough to the first crack of its golden shell. A Telugu kitchen story.">
-  <title>Kajjikayalu — A Telugu kitchen story</title>
-  <link rel="icon" href="data:,">
+  <meta name="description" content="See how kajjikayalu are made, from soft dough to a crisp golden half-moon. Order from Valaparla on WhatsApp for ₹10 each. Shipping and delivery are extra.">
+  <title>Order Kajjikayalu from Valaparla | ₹10 each</title>
+  <link rel="icon" href="/moon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://kajjikayalu.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kajjikayalu.vercel.app/">
+  <meta property="og:title" content="Kajjikayalu | A taste of Valaparla">
+  <meta property="og:description" content="See how a Telugu sweet goes from soft dough to a golden half-moon. Order from Valaparla for ₹10 a piece.">
+  <meta property="og:image" content="https://kajjikayalu.vercel.app/valaparla.jpg">
+  <meta property="og:image:alt" content="Kajjikayalu against a saffron background with marigolds">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" as="image" href="/story/moon.webp">
   <link rel="preload" as="image" href="/story/decor.webp">
   <link rel="stylesheet" href="./src/styles.css">
+  <link rel="stylesheet" href="./src/experience.css">
 </head>
 <body>
+  <div class="curtain" aria-hidden="true"><img src="/moon.svg" alt="" width="78" height="78"><span lang="te">కజ్జికాయలు</span></div>
   <header>
     <a class="brand" href="#home" aria-label="Kajjikayalu home" lang="te">కజ్జికాయలు</a>
     <div class="controls">
@@ -20,6 +30,7 @@
         <span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         <span class="sound-label">Sound off</span>
       </button>
+      <button class="order-link" data-order aria-haspopup="dialog"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg>Order</button>
       <button class="menu" aria-controls="chapters" aria-haspopup="dialog">Chapters <span aria-hidden="true"></span></button>
     </div>
   </header>
@@ -33,71 +44,108 @@
       <a href="#lift">The lift</a>
       <a href="#share">The first crack</a>
     </nav>
+    <button class="menu-order" data-order><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg> Order from Valaparla <span>↗</span></button>
+    <button class="mode" type="button">Read the story without motion</button>
   </dialog>
 
+  <dialog id="basket" aria-labelledby="basket-title">
+    <div class="menu-top"><span>VALAPARLA &nbsp; / &nbsp; కజ్జికాయలు</span><button class="close" aria-label="Close order" autofocus>×</button></div>
+    <h2 id="basket-title">Your order</h2>
+    <div class="product"><img src="/story/moon.webp" alt="" width="104" height="64"><div><strong>Kajjikayalu</strong><p>₹10 per piece</p></div></div>
+    <form id="request" target="_blank" rel="noopener" method="get" action="https://wa.me/916281511578">
+      <div class="qty-line"><label for="qty">Pieces</label><div class="stepper">
+        <button type="button" aria-label="Remove one piece" id="less">−</button>
+        <input type="number" inputmode="numeric" id="qty" min="1" step="1" value="1" required>
+        <button type="button" aria-label="Add one piece" id="more">+</button></div></div>
+      <div class="quick" aria-label="Quick quantities"><button type="button" data-count="5">5 pieces</button><button type="button" data-count="10">10 pieces</button><button type="button" data-count="20">20 pieces</button></div>
+      <label for="area">Delivery town or PIN code</label>
+      <input id="area" type="text" autocomplete="address-level2" maxlength="80" required pattern=".*\S.*" placeholder="Where should we deliver?">
+      <div class="sum"><span>Subtotal</span><output for="qty" id="subtotal">₹10</output></div>
+      <p class="fees">Shipping and delivery are extra. We’ll confirm availability, charges and payment with you on WhatsApp.</p>
+      <input type="hidden" name="text" id="message">
+      <button class="send" type="submit">Continue to WhatsApp <span>↗</span></button>
+      <p class="disclose">Review the message and tap Send in WhatsApp. Your order is confirmed only after we reply.</p>
+      <button class="copy" type="button">Copy request</button>
+      <p id="copied" role="status"></p>
+      <textarea id="manual" aria-label="Order request to copy" readonly hidden></textarea>
+    </form>
+    <div class="help">Questions about ingredients, allergens or delivery?<br><a href="https://wa.me/916281511578" rel="noopener" target="_blank">WhatsApp +91 62815 11578</a></div>
+  </dialog>
   <main id="story">
     <div class="screen">
-      <div class="sun" aria-hidden="true"></div>
+      <div class="sun" aria-hidden="true"></div><div class="leaf" aria-hidden="true"></div>
       <div class="photographs" aria-hidden="true">
-        <img data-frame="1" src="/story/dough.webp" alt="">
-        <img id="worktop" src="/story/mould-table.webp" alt="">
+        <img data-frame="1" data-src="/story/dough.webp" alt="">
+        <img id="worktop" data-src="/story/mould-table.webp" alt="">
         <picture>
-          <source media="(max-aspect-ratio:1/1)" srcset="/story/press-portrait.webp">
-          <img data-frame="4" src="/story/press.webp" alt="">
+          <source media="(max-aspect-ratio:1/1)" data-srcset="/story/press-portrait.webp">
+          <img data-frame="4" data-src="/story/press.webp" alt="">
         </picture>
-        <img data-frame="5" src="/story/fry.webp" alt="">
-        <img data-frame="6" src="/story/lift.webp" alt="">
+        <img data-frame="5" data-src="/story/fry.webp" alt="">
+        <img data-frame="6" data-src="/story/lift.webp" alt="">
       </div>
       <div class="shade"></div>
       <section class="opening" data-scene="home">
-        <h1>Kajjikayalu</h1>
-        <div class="annotation">A little taste<br>of home.
+        <div class="origin">From Valaparla</div><h1>Kajjikayalu</h1>
+        <div class="annotation"><span>Drag to turn</span>
           <svg viewBox="0 0 116 56" aria-hidden="true"><path d="M5 6Q34 61 105 32M86 26L107 31L94 47"/></svg>
         </div>
-        <p class="introduction">A Telugu sweet.<br>One golden half-moon.<br>A story in every fold.</p>
+        <p class="introduction">A Telugu sweet.<br>One golden half-moon.<br>₹10 a piece.</p>
       </section>
       <div class="shadow"></div>
-      <img class="standin" src="/story/moon.webp" alt="A blistered golden kajjikaya with a finely pressed rim">
+      <img fetchpriority="high" class="standin" src="/story/moon.webp" alt="A blistered golden kajjikaya with a finely pressed rim">
       <canvas id="world" aria-hidden="true"></canvas>
       <div class="viewer" role="group" tabindex="0" aria-label="Turn the kajjikaya. Move your cursor, drag sideways, or use the left and right arrow keys. Press Home to reset." hidden></div>
       <div class="halves" aria-hidden="true">
-        <img src="/story/snap.webp" alt=""><img src="/story/snap.webp" alt="">
+        <img data-src="/story/snap.webp" alt=""><img data-src="/story/snap.webp" alt="">
       </div>
       <div class="narrative">
         <section data-scene="dough">
           <p class="kicker">01 &nbsp; / &nbsp; The dough</p>
           <h2>Start<br><em>soft.</em></h2>
-          <p>It starts with a quiet thump. A palm presses into the dough, over and over, until it’s soft enough to pinch off a little ball.</p>
+          <p>Gather flour and water into a soft dough. Knead, pinch off a piece and roll it into a thin circle on the wooden board.</p>
         </section>
         <section data-scene="press">
           <p class="kicker">02 &nbsp; / &nbsp; The press</p>
           <h2>Leave<br><em>a mark.</em></h2>
-          <p>Sweet filling lands in the centre. The wooden mould folds the dough into a half-moon and presses tiny ridges along the seal.</p>
+          <p>Spoon the sweet filling into the centre. Close the wooden mould and press the curved edge to seal the half-moon.</p>
         </section>
         <section data-scene="fry">
           <p class="kicker">03 &nbsp; / &nbsp; The sizzle</p>
           <h2>Listen<br><em>closely.</em></h2>
-          <p>The oil fizzes around the edges. Little blisters rise across the shell as it puffs and turns gold.</p>
+          <p>The first bubbles catch at the seam. Then the shell puffs, blisters and slowly turns gold.</p>
         </section>
         <section data-scene="lift">
           <p class="kicker">04 &nbsp; / &nbsp; The lift</p>
           <h2>There’s<br><em>the gold.</em></h2>
-          <p>The last drops fall back into the kadai. Two hands reach for the same kajjikaya. Who gets the first bite?</p>
+          <p>Lift the kajjikaya above the kadai. Let the last drops fall, then give the shell a moment to crisp.</p>
         </section>
       </div>
       <section class="finale" data-scene="share">
         <h2>Half for <em>you.</em></h2>
         <p>Half for me.</p>
-        <button class="again">Replay the story <span aria-hidden="true">↺</span></button>
+        <a href="#order" class="take-home">Take some home <span>↓</span></a>
       </section>
       <a class="begin" href="#dough"><span class="circle" aria-hidden="true">↓</span>Scroll to unfold</a>
       <div class="progress">
         <button class="previous" aria-label="Previous chapter">↑</button>
-        <span class="rail"><span></span></span>
+        <span class="rail" aria-hidden="true"><span></span></span>
         <button class="next" aria-label="Next chapter">↓</button>
       </div>
     </div>
   </main>
+  <section id="order" aria-labelledby="take-title">
+    <figure class="parcel"><img data-src="/story/gift.webp" width="1254" height="1254" alt="Illustration of crisp kajjikayalu in an open gift box on a banana leaf"><figcaption>Packaging concept</figcaption></figure>
+    <div class="offer">
+      <div class="kicker">Valaparla &nbsp; · &nbsp; కజ్జికాయలు</div>
+      <h2 id="take-title">One for you.<br><em>One to share.</em></h2>
+      <p>A crisp shell, a sweet centre and a little taste of Valaparla. How many shall we pack?</p>
+      <button data-order class="buy"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg> Order on WhatsApp <span>₹10 each</span></button>
+      <p class="fine">Shipping and delivery charged separately.</p>
+      <div class="last-links"><button class="again">↺ &nbsp;Replay the story</button><button class="share-story">Share with a friend ↗</button></div>
+      <p role="status" class="shared"></p>
+    </div>
+  </section>
   <noscript>Enable JavaScript to play the interactive kitchen story.</noscript>
   <script type="module" src="./src/main.js"></script>
 </body>

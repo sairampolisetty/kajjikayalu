@@ -200,7 +200,7 @@ export function woodenMould(renderer,redraw) {
   const kitchen=new THREE.Group();
   rig.add(kitchen);
   kitchen.visible=false;
-  let ready=false,dough,spoon,lid,prepare;
+  let ready=false,dough,spoon,lid,prepare,filling;
   const loader=new THREE.TextureLoader();
   async function load(name) {
     const tex=await loader.loadAsync('/story/'+name+'.webp');
@@ -208,11 +208,39 @@ export function woodenMould(renderer,redraw) {
     tex.anisotropy=4;
     return tex;
   }
-  Promise.all(['mould-face','mould-wood','flour','grain','mould-table'].map(load))
+  // A small burst from the outer seam as the two halves meet.
+  const dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
+    new THREE.MeshBasicMaterial({color:0xffedcf,transparent:true,depthWrite:false}),106);
+  const grainPose=new THREE.Object3D();
+  dust.frustumCulled=false;
+  root.add(dust);
+  function pressDust(t){
+    dust.visible=t>3.706&&t<3.99;
+    if(!dust.visible)return;
+    const age=(t-3.706)/.284;
+    dust.material.opacity=.65*(1-smooth(age,.18,1));
+    for(let i=0;i<dust.count;i++){
+      const theta=PI*(.04+.92*((i*.618034)%1));
+      const speed=(i*.4233)%1;
+      const r=1.003+age*(.07+speed*.43);
+      const z=age*(.31+((i*.735)%1)*.52)-age*age*.94;
+      grainPose.position.set(cos(theta)*r,-sin(theta)*r,max(-depth,z));
+      grainPose.scale.setScalar((.0018+.004*((i*.813)%1))*smooth(age,0,.08));
+      grainPose.updateMatrix();
+      dust.setMatrixAt(i,grainPose.matrix);
+    }
+    dust.instanceMatrix.needsUpdate=true;
+  }
+  let started=false;
+  function warm(){
+    if(started)return;
+    started=true;
+    Promise.all(['mould-face','mould-wood','flour','grain','mould-table'].map(load))
     .then(([face,wood,flour,grain,room])=>{
       wood.wrapS=THREE.RepeatWrapping;
       lid=board(root,face,wood);
       dough=chapati(food,flour);
+      filling=grain;
       spoon=fillingSpoon(root,grain,room);
       load('hands').then(atlas=>{
         prepare=preparation(kitchen,atlas,wood,flour,room);
@@ -221,6 +249,8 @@ export function woodenMould(renderer,redraw) {
       ready=true;
       redraw();
     }).catch(error=>console.warn('Using the press photograph.',error));
+
+  }
 
   const ortho=new THREE.OrthographicCamera(-1,1,1,-1,.1,30);
   function render(t,w,h,flight=null,working=false) {
@@ -234,7 +264,11 @@ export function woodenMould(renderer,redraw) {
     // releases the dough and puts the filling back on the spoon.
     const fold=smooth(t,3.22,3.73);
     const closed=fold-smooth(t,3.84,4.22);
-    const radius=(portrait?min(.316*w,.21*h):min(.193*w,.39*h))*(.973+.05*travel)*(1+prep*(portrait?.016:.048));
+    pressDust(t);
+    const scoop=smooth(t,2.13,2.62)-smooth(t,2.96,3.32);
+    const palms=working?smooth(p,37,51)-smooth(p,58,69):0;
+    const macro=1+(portrait?.109:.159)*scoop+.175*palms+.047*closed;
+    const radius=macro*(portrait?min(.316*w,.21*h):min(.193*w,.39*h))*(.973+.05*travel)*(1+prep*(portrait?.016:.048));
     const roll=-.129+.075*travel;
     const inclination=.29+prep*.184+.19*sin(PI*travel)+.135*closed;
     const cameraMove=flight?.move||0;
@@ -259,7 +293,7 @@ export function woodenMould(renderer,redraw) {
     // Track across the work surface. The press and its shadow move away
     // together while the pastry follows its independent trajectory.
     root.visible=floor.visible=!flight || flight.track<1;
-    root.position.y=-(portrait ? 4.95 : 3.24)*(flight?.track??0);
+    root.position.y=-(portrait ? 4.95 : 3.24)*smooth(flight?.track??0,0,.72);
     pan.visible=!!flight;
     // Span both the receding press and the airborne pastry.
     floor.position.y=root.position.y*.5;
@@ -287,5 +321,5 @@ export function woodenMould(renderer,redraw) {
     renderer.render(scene,camera);
     renderer.shadowMap.enabled=false;
   }
-  return {get ready(){return ready},get prepReady(){return !!prepare},render,food,pan};
+  return {warm,get filling(){return filling},get ready(){return ready},get prepReady(){return !!prepare},render,food,pan};
 }

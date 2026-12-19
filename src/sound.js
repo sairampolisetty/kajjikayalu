@@ -105,14 +105,20 @@ export function soundtrack(button) {
     oil.gain.setTargetAtTime(heat*0.22,now,0.16);
     if (now-lastEffect < 0.4 || t < before) return;
     const contact = animated ? 3.725 : 3.86;
-    for (const beat of [0.75,2.68,contact,splash,5.94,6.135,6.92]) {
+    for (const beat of [0.75,1.006,1.11,1.51,1.61,1.705,2.68,contact,splash,5.94,6.135,6.92]) {
       if (before >= beat || t < beat) continue;
       lastEffect = now;
       if (beat === 0.75) rustle(now,420,0.52,0.57);
+      if (beat===1.006 || beat===1.11) {
+        rustle(now,270,.38,.17);
+        note(108,now,.063,.125);
+      }
+      if(beat>1.5&&beat<1.72)rustle(now,356,.22,.27);
       if (beat === 2.68) rustle(now,1700,0.32,0.95);
       if (beat === contact) {
         rustle(now,730,0.42,0.105);
-        note(181,now,0.125,0.22);
+        note(147,now,0.175,0.24);
+        rustle(now+.043,472,.21,.067);
         note(324,now,0.042,0.16);
       }
       if (beat === splash) {

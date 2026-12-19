@@ -40,18 +40,26 @@ export function prepareCrust(food,product,uniforms){
       const angle=Math.acos(1-2*v)/(2*Math.PI);
       const r=Math.min(63.9999,64*(y<0?1-angle:angle));
       sample(src.position,c,r).multiplyScalar(width).add(centre).toArray(position,3*i);
-      sample(src.normal,c,r).normalize().toArray(direction,3*i);
+      // The flat sheet is wound face up. After the fold its outside is
+      // the back face, so the destination normals must point inward too.
+      // Opposing normals cancel halfway through puffing and streak the shell.
+      sample(src.normal,c,r).normalize().negate().toArray(direction,3*i);
       sample(src.uv,c,r).toArray(uv,2*i);
     }
     geometry.setAttribute('crisp',new THREE.Float32BufferAttribute(position,3));
     geometry.setAttribute('crispNormal',new THREE.Float32BufferAttribute(direction,3));
     geometry.setAttribute('goldUV',new THREE.Float32BufferAttribute(uv,2));
+    geometry.setAttribute('seam',new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count),1));
     mesh.material.onBeforeCompile=program=>{
+      program.uniforms.crack=uniforms.crack;
       for(const key of ['puff','heat','timer','wet','contact','fizz','crust'])program.uniforms[key]=uniforms[key];
       program.uniforms.toPan={value:toPan};
       program.vertexShader=`
         attribute vec3 crisp,crispNormal;
         attribute vec2 goldUV;
+        attribute float seam;
+        uniform float crack;
+        varying float crease;
         uniform float puff;
         uniform mat4 toPan;
         uniform sampler2D crust;
@@ -65,12 +73,22 @@ export function prepareCrust(food,product,uniforms){
         .replace('#include <begin_vertex>',`
           vec3 transformed=mix(position,crisp,puff);
           pastryUV=goldUV;
+          // A narrow split travels from the crown out to both edges.
+          // Only the two banks of the shared cut can move before release.
+          crease=0.;
+          if(crack>0. && seam!=0.){
+            float front=abs(goldUV.y-.53)*1.53;
+            float open=smoothstep(front,front+.15,crack);
+            transformed.x+=seam*open*.0032;
+            crease=open;
+          }
           float dome=crisp.z-.085;
           transformed.z+=puff*sign(dome)*smoothstep(.036,.13,abs(dome))*.0218*(texture2D(crust,goldUV).g-.38);
           oilPoint=(toPan*vec4(transformed,1.)).xyz;
         `);
       program.fragmentShader=`
         uniform float heat,wet,timer,contact;
+        varying float crease;
         uniform sampler2D crust,fizz;
         varying vec2 pastryUV;
         varying vec3 oilPoint;
@@ -78,7 +96,8 @@ export function prepareCrust(food,product,uniforms){
         if(heat>0. || contact>0.){
           vec3 crustColor=texture2D(crust,pastryUV).rgb;
           float rim=smoothstep(.26,.43,length(pastryUV-vec2(.5,.61)));
-          float hot=heat+(.13*rim+.14*(.44-crustColor.g)+.055*sin(21.*pastryUV.x))*sin(3.14159*heat);
+          float hot=heat+(.13*rim+.14*(.44-crustColor.g)+.046*sin(21.*pastryUV.x+sin(pastryUV.y*12.))
+            +.055*cos(16.*pastryUV.y+sin(34.*pastryUV.x)))*sin(3.14159*heat);
           float sideLight=max(0.,dot(normal,normalize(vec3(.42,.6,1.))));
           vec3 blonde=outgoingLight*vec3(1.15,.91,.59)*(.77+crustColor.g*.64);
           vec3 fried=crustColor*vec3(1.04,.965,.92)*(.77+.37*sideLight);
@@ -92,6 +111,7 @@ export function prepareCrust(food,product,uniforms){
           outgoingLight=mix(outgoingLight,under,submerged*contact);
           outgoingLight+=contact*vec3(.56,.28,.07)*(1.-smoothstep(.0,.006,abs(plane)))*bubbles.r;
         }
+        outgoingLight*=1.-.89*smoothstep(.18,.98,crease);
         #include <opaque_fragment>
       `);
     };

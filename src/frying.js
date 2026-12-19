@@ -1,4 +1,5 @@
 import {releaseTime,fallTime,releaseHeight,contactTime} from './drop.js';
+import { splitShell } from './break.js';
 import * as THREE from 'three';
 import {prepareCrust,centre,width} from './crust.js';
 
@@ -48,6 +49,8 @@ function oilSurface(uniforms){
         float r=length(xy+vec2(.435,-.138));
         float pulse=r-shock+.026*sin(xy.x*18.+xy.y*9.)+.012*cos(xy.y*23.-timer*2.);
         float ring=exp(-abs(pulse)*15.)*sin(46.*pulse)*flash;
+        float wake=pulse+.099;
+        ring+=.47*exp(-abs(wake)*13.)*sin(63.*wake)*flash;
         float wave=sin(xy.x*33.+timer*1.8)*sin(xy.y*52.-timer*2.1);
         vec2 jitter=vec2(wave,sin(xy.x*53.+timer*3.3+wave));
         vec2 ray=normalize(xy+vec2(.435,-.138));
@@ -56,9 +59,9 @@ function oilSurface(uniforms){
         float shade=1.-smoothstep(-.045,.082+max(level,0.)*.18,outline(q+max(0.,level)*vec2(.24,.26)));
         col*=1.-shade*(.79-.44*smoothstep(.05,.54,level));
         // Small wavelets and an expanding pressure ring bend the window reflection.
-        col+=basin*vec3(1.,.49,.08)*(.035+.12*wave*wave)*max(0.,ring);
+        col+=basin*vec3(1.,.49,.08)*(.078+.24*wave*wave)*max(0.,ring);
         if(foam>.001 && basin>.001){
-          float reach=1.-smoothstep(.014,.215,d+wave*.027);
+          float reach=1.-smoothstep(.014,.243,d+wave*.034);
           float contact=1.-smoothstep(-.034,.124,level+q.x*.27*flash);
           vec2 flow=normalize(q+vec2(.001,.04))*.018;
           vec2 b=xy*.73+.5+jitter*.002;
@@ -68,7 +71,13 @@ function oilSurface(uniforms){
           vec3 hot=mix(first,second,.23+.62*flicker);
           float froth=foam*basin*reach*(.11+.89*contact);
           col=mix(col,hot*vec3(1.32,1.28,1.15),clamp(froth,0.,1.));
-          col+=second*.24*froth;
+          col+=second*.31*froth;
+          // Warm backlight through the rising wisps just above the oil.
+          vec2 air=xy*vec2(1.,.78)-vec2(.0,timer*.093);
+          float curl=sin(air.y*18.+sin(air.x*11.)+timer*.29);
+          float vapor=sin(air.x*32.+curl*1.9+sin(air.y*8.));
+          col+=vec3(.038,.030,.023)*pow(.5+.5*vapor,3.)*foam
+            *smoothstep(.06,.29,xy.y)*(1.-smoothstep(.22,.68,length(xy)));
         }
         float mask=portrait>.5 ? smoothstep(.08,.50,coord.y) : smoothstep(.24,.58,coord.x);
         col*=mix(.085,1.,mask)*(.62+.38*smoothstep(0.,.155,1.-coord.y));
@@ -182,10 +191,10 @@ function droplets(uniforms){
         radius*=.44+phase;
         if(gl_InstanceID>=690){
           float flight=clamp((impact-.28*grain.y-.25*edge.x)*1.68,0.,1.);
-          xy=edge+dir*flight*(.045+.22*grain.z);
-          height=.006+flight*(1.-flight)*(.12+.64*grain.y);
+          xy=edge+dir*flight*(.065+.30*grain.z);
+          height=.006+flight*(1.-flight)*(.14+.83*grain.y);
           strength=sin(flight*3.14159)*flash;
-          radius*=.68;
+          radius*=.79;
         }
         vec3 world=vec3(rot*xy+drift,height);
         vec2 stretch=vec2(1.);
@@ -203,7 +212,7 @@ function droplets(uniforms){
             world.z=.001;
           }else{
             world.z-=fall*fall*max(.0,world.z);
-            radius=.0038+grain.w*.0048;
+            radius=.0048+grain.w*.0056;
             stretch.y=1.1+fall*1.1;
             strength=drain*lift*smoothstep(.0,.16,v)*(1.-smoothstep(.746,.77,v));
           }
@@ -242,12 +251,12 @@ function droplets(uniforms){
 }
 
 export function frying(mould,product,redraw) {
-  let ready=false,spoon,beads,updateCrust;
+  let ready=false,spoon,beads,updateCrust,fracture;
   const offset=new THREE.Vector3(),pivot=new THREE.Vector3();
   mould.pan.scale.setScalar(width);
   const values={};
   for(const k of ['timer','heat','foam','shock','level','spin','flash','lightOn','ladle',
-    'track','wet','puff','contact','portrait','flatten','lift','drain','impact']){
+    'track','wet','puff','contact','portrait','flatten','lift','drain','impact','crack']){
     values[k]=0;
   }
   for(const k of ['drift','extent','focus','cover'])values[k]=new THREE.Vector2();
@@ -260,27 +269,64 @@ export function frying(mould,product,redraw) {
     return tex;
   }
   let u;
-  Promise.all(['pan','skimmer','fizz','pan-portrait'].map(load)).then(([pan,steel,fizz,portraitPan])=>{
-    fizz.wrapS=fizz.wrapT=THREE.MirroredRepeatWrapping;
-    Object.assign(values,{pan,steel,fizz,portraitPan,crust:product.material.map});
-    u=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]));
-    spoon=skimmer(u);
-    beads=droplets(u);
-    const spray=new THREE.Group();
-    spray.renderOrder=5;
-    spray.add(beads);
-    mould.pan.add(oilSurface(u),spoon,spray);
-    ready=true;
-    redraw();
-  }).catch(error=>console.warn('Using the kitchen stills for the fry.',error));
+  const textures=new Map();
+  let started=false;
+  function warm(mobile){
+    const name=mobile?'pan-portrait':'pan';
+    if(textures.has(name))return;
+    const image=load(name);
+    textures.set(name,image);
+    if(started){
+      image.then(tex=>{
+        if(u){u[mobile?'portraitPan':'pan'].value=tex;redraw()}
+      }).catch(()=>console.warn('Using the current pan orientation.'));
+      return;
+    }
+    started=true;
+    Promise.all([image,load('skimmer'),load('fizz')]).then(([pan,steel,fizz])=>{
+      fizz.wrapS=fizz.wrapT=THREE.MirroredRepeatWrapping;
+      Object.assign(values,{pan,steel,fizz,portraitPan:pan,crust:product.material.map});
+      u=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]));
+      spoon=skimmer(u);
+      beads=droplets(u);
+      const spray=new THREE.Group();
+      spray.renderOrder=5;
+      spray.add(beads);
+      mould.pan.add(oilSurface(u),spoon,spray);
+      for(const [file,texture] of textures){
+        if(file!==name)texture.then(tex=>{
+          u[file==='pan'?'pan':'portraitPan'].value=tex;
+          redraw();
+        }).catch(()=>{});
+      }
+      ready=true;
+      redraw();
+    }).catch(error=>console.warn('Using the kitchen stills for the fry.',error));
+
+  }
 
   function reset(){
+    fracture?.reset();
     if(!updateCrust)return;
     for(const k of ['heat','puff','wet','contact'])u[k].value=0;
   }
 
   function render(t,w,h,pose){
-    if(!updateCrust)updateCrust=prepareCrust(mould.food,product,u);
+    if(!updateCrust){
+      updateCrust=prepareCrust(mould.food,product,u);
+      // Direct links skip the shadowed handoff. Initialize the new shell
+      // shader with the mould in view before switching to the oil camera.
+      // Both draws complete before the browser presents the first frame.
+      paint(4.31,w,h,pose);
+    }
+    if(t>=6.84){
+      fracture??=splitShell(mould.food,mould.filling,u);
+      fracture.update(t,w<=h);
+    }else fracture?.reset();
+    paint(t,w,h,pose);
+  }
+
+  function paint(t,w,h,pose){
     const mobile=w<=h;
     const splash=contactTime(mobile);
     const transfer=ease(t,4.245,releaseTime);
@@ -351,5 +397,5 @@ export function frying(mould,product,redraw) {
     for(const k in dynamic)u[k].value=dynamic[k];
     mould.render(t,w,h,{place,move,angle,cx,cy,size:size/width,track});
   }
-  return {get ready(){return ready},render,reset};
+  return {warm,get ready(){return ready},render,reset};
 }

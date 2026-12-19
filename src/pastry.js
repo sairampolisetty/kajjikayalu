@@ -128,21 +128,21 @@ function flakes() {
   mesh.frustumCulled = false;
   const part = new THREE.Object3D();
   function update(t, width, height, origin, scale) {
-    const breaking = t > 6;
-    mesh.visible = (t < 0.78 || (t > 6.81 && t < 7.95)) && scale > 0;
+    mesh.visible = t < .78 && scale > 0;
     if (!mesh.visible) return;
-    const flight = breaking ? ramp(t,6.81,7.96) : 0;
-    const count = breaking ? mesh.instanceMatrix.count : 42;
+    const phase=performance.now()*.00065;
+    const count = 42;
     mesh.count = count;
     for (let i = 0; i < count; i++) {
       const {theta,r,z,size,speed} = parts[i];
-      const distance = breaking ? r * flight * speed : r * (1 + t * speed);
+      const distance = r * (1 + t * speed);
       const x = Math.cos(theta) * distance;
-      const y = Math.sin(theta) * distance * 0.58 + x * 0.23;
-      const drop = breaking ? flight*flight*0.75 : t * t * 0.75;
+      const y = Math.sin(theta) * distance * .58 + x * 0.23
+        + .028*Math.sin(theta+phase*speed);
+      const drop = t * t * 0.75;
       part.position.set(origin.x + width*x, origin.y + (y-drop)*width, z*height*0.28);
-      part.rotation.set(theta+t*5,theta*3+t*speed,theta*2+t*2);
-      const unit = width * size * scale * (breaking ? (1-ramp(flight,0.53,1)) : 1);
+      part.rotation.set(theta+t*5+phase,theta*3+t*speed,theta*2+t*2);
+      const unit = width * size * scale;
       part.scale.set(unit,unit*0.54,unit*0.7);
       part.updateMatrix();
       mesh.setMatrixAt(i,part.matrix);
@@ -294,6 +294,14 @@ export function kitchen(canvas, source, redraw) {
     const clear = !product.visible && !debris.mesh.visible && !details.model.visible;
     if (!clear || !empty) renderer.render(scene,camera);
     empty = clear;
+    if(t<.01 && w>h && !document.hidden){
+      lastDraw=performance.now();
+      const hover=now=>{
+        if(now-lastDraw>55)render(t,pose,pointer,frame,pressing,cooking,working);
+        else idleFrame=requestAnimationFrame(hover);
+      };
+      idleFrame=requestAnimationFrame(hover);
+    }
   }
   return {resize,render,mould,fryer,knead,stop(){cancelAnimationFrame(idleFrame)}};
 }
