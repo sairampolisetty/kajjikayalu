@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffca41">
+  <meta name="description" content="Follow one kajjikaya from a handful of soft dough to the first crack of its golden shell. A Telugu kitchen story.">
+  <title>Kajjikayalu — A Telugu kitchen story</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="/story/moon.webp">
+  <link rel="preload" as="image" href="/story/decor.webp">
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="#home" aria-label="Kajjikayalu home" lang="te">కజ్జికాయలు</a>
+    <div class="controls">
+      <button class="sound" aria-label="Kitchen soundtrack" aria-pressed="false">
+        <span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="sound-label">Sound off</span>
+      </button>
+      <button class="menu" aria-controls="chapters" aria-haspopup="dialog">Chapters <span aria-hidden="true"></span></button>
+    </div>
+  </header>
+  <dialog id="chapters" aria-label="Story chapters">
+    <div class="menu-top"><span>Chapters</span><button class="close" aria-label="Close chapters" autofocus>×</button></div>
+    <nav aria-label="Jump to a chapter">
+      <a href="#home">Kajjikayalu</a>
+      <a href="#dough">The dough</a>
+      <a href="#press">The press</a>
+      <a href="#fry">The sizzle</a>
+      <a href="#lift">The lift</a>
+      <a href="#share">The first crack</a>
+    </nav>
+  </dialog>
+
+  <main id="story">
+    <div class="screen">
+      <div class="sun" aria-hidden="true"></div>
+      <div class="photographs" aria-hidden="true">
+        <img data-frame="1" src="/story/dough.webp" alt="">
+        <img id="worktop" src="/story/mould-table.webp" alt="">
+        <picture>
+          <source media="(max-aspect-ratio:1/1)" srcset="/story/press-portrait.webp">
+          <img data-frame="4" src="/story/press.webp" alt="">
+        </picture>
+        <img data-frame="5" src="/story/fry.webp" alt="">
+        <img data-frame="6" src="/story/lift.webp" alt="">
+      </div>
+      <div class="shade"></div>
+      <section class="opening" data-scene="home">
+        <h1>Kajjikayalu</h1>
+        <div class="annotation">A little taste<br>of home.
+          <svg viewBox="0 0 116 56" aria-hidden="true"><path d="M5 6Q34 61 105 32M86 26L107 31L94 47"/></svg>
+        </div>
+        <p class="introduction">A Telugu sweet.<br>One golden half-moon.<br>A story in every fold.</p>
+      </section>
+      <div class="shadow"></div>
+      <img class="standin" src="/story/moon.webp" alt="A blistered golden kajjikaya with a finely pressed rim">
+      <canvas id="world" aria-hidden="true"></canvas>
+      <div class="viewer" role="group" tabindex="0" aria-label="Turn the kajjikaya. Move your cursor, drag sideways, or use the left and right arrow keys. Press Home to reset." hidden></div>
+      <div class="halves" aria-hidden="true">
+        <img src="/story/snap.webp" alt=""><img src="/story/snap.webp" alt="">
+      </div>
+      <div class="narrative">
+        <section data-scene="dough">
+          <p class="kicker">01 &nbsp; / &nbsp; The dough</p>
+          <h2>Start<br><em>soft.</em></h2>
+          <p>It starts with a quiet thump. A palm presses into the dough, over and over, until it’s soft enough to pinch off a little ball.</p>
+        </section>
+        <section data-scene="press">
+          <p class="kicker">02 &nbsp; / &nbsp; The press</p>
+          <h2>Leave<br><em>a mark.</em></h2>
+          <p>Sweet filling lands in the centre. The wooden mould folds the dough into a half-moon and presses tiny ridges along the seal.</p>
+        </section>
+        <section data-scene="fry">
+          <p class="kicker">03 &nbsp; / &nbsp; The sizzle</p>
+          <h2>Listen<br><em>closely.</em></h2>
+          <p>The oil fizzes around the edges. Little blisters rise across the shell as it puffs and turns gold.</p>
+        </section>
+        <section data-scene="lift">
+          <p class="kicker">04 &nbsp; / &nbsp; The lift</p>
+          <h2>There’s<br><em>the gold.</em></h2>
+          <p>The last drops fall back into the kadai. Two hands reach for the same kajjikaya. Who gets the first bite?</p>
+        </section>
+      </div>
+      <section class="finale" data-scene="share">
+        <h2>Half for <em>you.</em></h2>
+        <p>Half for me.</p>
+        <button class="again">Replay the story <span aria-hidden="true">↺</span></button>
+      </section>
+      <a class="begin" href="#dough"><span class="circle" aria-hidden="true">↓</span>Scroll to unfold</a>
+      <div class="progress">
+        <button class="previous" aria-label="Previous chapter">↑</button>
+        <span class="rail"><span></span></span>
+        <button class="next" aria-label="Next chapter">↓</button>
+      </div>
+    </div>
+  </main>
+  <noscript>Enable JavaScript to play the interactive kitchen story.</noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
